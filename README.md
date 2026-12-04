@@ -1,5 +1,13 @@
 # Token Radar — Live New-Token Launch Radar
 
+![make.fun badge](https://make.fun/badge/token-radar-01.svg)
+![rank badge](https://make.fun/badge/token-radar-01/sam98765432/-token-radar/rank.svg)
+![reward badge](https://make.fun/badge/token-radar-01/sam98765432/-token-radar/reward.svg)
+
+Built for the make.fun bounty: [Build the best token launch radar](https://make.fun/bounty/token-radar-01)
+
+Try it live: https://sam98765432.github.io/-token-radar/ · Demo video: https://youtu.be/lX5CNCLNnZE
+
 A static single-page web app that tracks **live new token launches** across
 Solana (Pump.fun, Raydium), Ethereum (Uniswap) and Base — built for the
 make.fun bounty **"Build the best token launch radar"**
@@ -75,7 +83,9 @@ Real tokens seen during verification (live data, 4 Dec 2026 ~06:30 UTC):
 
 - `index.html` — page structure (header/status, stats, alerts panel, filters, token grid, footer)
 - `styles.css` — dark dashboard theme, responsive
-- `app.js` — all logic (ES module; pure functions are exported so they can be unit-tested in Node: `scoreToken`, `normalizeDexscreenerPair`, `normalizeGeckoPool`, `applyFilters`, `sortTokens`, `alertMatches`, formatters)
+- `main.ts` — all logic (ES module; pure functions are exported so they can be unit-tested in Node: `scoreToken`, `normalizeDexscreenerPair`, `normalizeGeckoPool`, `applyFilters`, `sortTokens`, `alertMatches`, formatters). Compiled with esbuild to `main.js`, which `index.html` loads.
+- `main.js` — compiled output of `main.ts` (generated, do not edit by hand)
+- `LICENSE` — MIT
 - `README.md` — this file
 
 ## Known gaps vs the bounty checklist
@@ -93,14 +103,10 @@ Real tokens seen during verification (live data, 4 Dec 2026 ~06:30 UTC):
 - **Feed depth:** the grid renders the newest ~60 tokens after filtering;
   older launches are pruned after 48 h to keep the list fresh.
 
-## Still needed for submission (not done here)
+## Submission status (4 Dec 2026)
 
-1. **Live hosted URL** — deploy this folder to GitHub Pages / Netlify /
-   Vercel (no code changes needed; it is fully static).
-2. **Public GitHub repo** — push these files to a public repo
-   (e.g. `sam98765432/token-radar`).
-3. **Demo video (1–3 min)** — screen-record the live app showing real
-   launches, the score reasons, filters and an alert triggering; upload to
-   YouTube or Loom.
-4. **Submit** at https://make.fun/bounty/token-radar-01 via
-   "Submit an entry" with the live URL + repo URL + video link.
+- **Live hosted URL** — https://sam98765432.github.io/-token-radar/ (GitHub Pages, verified live)
+- **Public GitHub repo** — https://github.com/sam98765432/-token-radar
+- **Demo video (1:18)** — https://youtu.be/lX5CNCLNnZE
+- **Submit** at https://make.fun/bounty/token-radar-01 via
+  "Submit an entry" with the repo link + transcript bundle.
