@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token Radar — Live New Token Launches</title>
+<meta name="description" content="Live radar for new token launches across Solana, Ethereum and Base. Real-time liquidity, volume, risk signals and opportunity scores — no mock data.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">📡</span>
+    <div>
+      <h1>TOKEN RADAR</h1>
+      <p class="tagline">Live new-token launches · Solana · Ethereum · Base</p>
+    </div>
+  </div>
+  <div class="status-wrap">
+    <span id="statusPill" class="pill pill-loading">● CONNECTING…</span>
+    <span class="last-updated">Updated <b id="lastUpdated">—</b></span>
+    <span class="countdown">next refresh in <b id="countdown">45</b>s</span>
+    <button id="refreshBtn" class="btn btn-small" type="button">↻ Refresh now</button>
+    <button id="pauseBtn" class="btn btn-small" type="button">⏸ Pause</button>
+  </div>
+</header>
+
+<div id="errorBanner" class="error-banner hidden" role="alert"></div>
+<div id="alertToast" class="alert-toast hidden" role="status"></div>
+
+<main>
+  <section class="stats" id="statsBar" aria-label="Overview">
+    <div class="stat"><span class="stat-num" id="statTracked">0</span><span class="stat-label">tokens tracked</span></div>
+    <div class="stat"><span class="stat-num" id="statNew">0</span><span class="stat-label">new this cycle</span></div>
+    <div class="stat"><span class="stat-num" id="statHot">0</span><span class="stat-label">HOT (score ≥ 70)</span></div>
+    <div class="stat"><span class="stat-num" id="statChains">—</span><span class="stat-label">chains live</span></div>
+    <div class="stat"><span class="stat-num" id="statAvg">—</span><span class="stat-label">avg score</span></div>
+  </section>
+
+  <section class="panel alerts-panel" aria-label="Alerts">
+    <div class="panel-head">
+      <h2>🔔 Launch alerts</h2>
+      <label class="switch">
+        <input type="checkbox" id="alertsEnabled">
+        <span>Alerts on</span>
+      </label>
+    </div>
+    <p class="panel-note">When a <b>newly seen</b> launch matches your criteria, it appears below and a sound plays. Criteria are saved in your browser.</p>
+    <div class="alert-controls">
+      <label>Min score <input type="number" id="alertMinScore" min="0" max="100" value="70" step="1"></label>
+      <label>Min liquidity ($) <input type="number" id="alertMinLiq" min="0" value="10000" step="1000"></label>
+      <label>Min 24h volume ($) <input type="number" id="alertMinVol" min="0" value="5000" step="1000"></label>
+      <label>Chain
+        <select id="alertChain">
+          <option value="all">Any chain</option>
+          <option value="solana">Solana</option>
+          <option value="ethereum">Ethereum</option>
+          <option value="base">Base</option>
+        </select>
+      </label>
+      <button id="testSoundBtn" class="btn" type="button">♪ Test sound</button>
+    </div>
+    <ul id="alertList" class="alert-list"><li class="alert-empty">No alerts yet — new matching launches will show up here.</li></ul>
+  </section>
+
+  <section class="controls" aria-label="Filters">
+    <input id="searchInput" type="search" placeholder="Search symbol, name or address…" autocomplete="off">
+    <select id="chainFilter" aria-label="Chain filter">
+      <option value="all">All chains</option>
+      <option value="solana">Solana</option>
+      <option value="ethereum">Ethereum</option>
+      <option value="base">Base</option>
+      <option value="bsc">BSC</option>
+    </select>
+    <select id="dexFilter" aria-label="DEX filter">
+      <option value="all">All DEXs</option>
+      <option value="pump">Pump.fun / PumpSwap</option>
+      <option value="raydium">Raydium</option>
+      <option value="uniswap">Uniswap</option>
+      <option value="meteora">Meteora</option>
+      <option value="pancakeswap">PancakeSwap</option>
+      <option value="other">Other</option>
+    </select>
+    <select id="sortSelect" aria-label="Sort">
+      <option value="score">Sort: Score ↓</option>
+      <option value="volume">Sort: 24h volume ↓</option>
+      <option value="liquidity">Sort: Liquidity ↓</option>
+      <option value="newest">Sort: Newest first</option>
+      <option value="change">Sort: 24h change ↓</option>
+    </select>
+    <label class="min-filter">Min liq $<input type="number" id="minLiq" min="0" value="0" step="1000"></label>
+    <label class="min-filter">Min vol $<input type="number" id="minVol" min="0" value="0" step="1000"></label>
+    <label class="min-filter">Min score <input type="number" id="minScore" min="0" max="100" value="0" step="5"></label>
+    <button id="resetBtn" class="btn" type="button">Reset filters</button>
+  </section>
+
+  <section id="feedMeta" class="feed-meta"><span id="feedCount">Loading live launches…</span></section>
+
+  <section id="tokenGrid" class="grid" aria-live="polite">
+    <div class="loading-card"><div class="spinner"></div><p>Fetching live launches from Dexscreener &amp; GeckoTerminal…</p></div>
+  </section>
+</main>
+
+<footer>
+  <p>Live data: <a href="https://dexscreener.com" target="_blank" rel="noopener">Dexscreener</a> · <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a> · contract security: <a href="https://gopluslabs.io" target="_blank" rel="noopener">GoPlus</a> (EVM chains only). No mock data — every number on this page comes from a live public API.</p>
+  <p class="disclaimer">Token Radar is a research tool, not financial advice. New tokens are extremely risky — most go to zero. Always verify a contract yourself before trading.</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
