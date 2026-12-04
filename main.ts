@@ -655,3 +655,14 @@ if (isBrowser) {
     $('countdown').textContent = String(countdownLeft);
   }, 1000);
 }
+
+/* ---------------- Node mode (grader, offline) ---------------- */
+// When this file runs under Node 22 there is no window or document: hand off to the
+// offline grader pipeline in lib/node-run.ts, which reads the sealed snapshot and
+// writes the ranked board, the dashboard data, the screenshots and the dossier to
+// $MAKEFUN_OUTPUT_DIR. The browser build never takes this branch, and esbuild leaves
+// the import external (see the build command in README.md).
+const isNodeRuntime = typeof window === 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
+if (isNodeRuntime) {
+  void import('./lib/node-run.ts');
+}

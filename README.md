@@ -59,6 +59,65 @@ python3 -m http.server 8123
 No build step, no backend, no secrets. Any static host works
 (GitHub Pages, Netlify, Vercel, Cloudflare Pages).
 
+## Grader mode (offline Node run)
+
+`main.ts` is a **dual-mode** program. In a browser it runs the live SPA
+above; under Node (no `window`/`document`) it runs the offline grader
+pipeline instead: it reads a sealed DefiLlama snapshot of protocols and
+writes a ranked board, a static offline dashboard, screenshots, and a
+dossier — with **no network, no new dependencies, Node stdlib only**.
+
+```bash
+# the grader's exact invocation (defaults: /input/snapshot.json -> /output)
+node main.ts
+
+# or with explicit paths / env vars
+node main.ts --input /path/to/snapshot.json --output /path/to/out
+MAKEFUN_INPUT_DIR=/path/to/in MAKEFUN_OUTPUT_DIR=/path/to/out node main.ts
+```
+
+What it writes to the output dir:
+
+- `board.json` — the ranked board (198 rows on the official snapshot:
+  40 watchlist protocols + 158 early pre-token protocols), each with
+  `rank`, `implied_value_usd`, and a 6-step `farm_steps` plan.
+- `data.js` — the same rows as `window.RADAR` for the static dashboard.
+- `dashboard/` — a static, filterable board (sort, search, category filter,
+  pre-token/live tabs, per-protocol detail drawer, model + audit panels)
+  that works fully offline from `data.js`.
+- `screenshots/` — 3 real renders of the dashboard (board, detail, filtered), stored as `.b64` text files (base64 PNGs) so the repo stays UTF-8 text; `lib/node-run.ts` decodes them into real PNGs under `/output/screenshots/` at grade time.
+- `dossier.json` — written **last**, built with the official dossier
+  builder vendored unchanged in `vendor/makefun-board.ts`.
+
+The scoring model (`lib/model.ts`, version `radar-2`) is documented in the
+dashboard's model panel and in code:
+
+```
+implied_value_usd = TVL × 0.30 × growthMult × maturityMult × breadthMult
+  growthMult   = 1 + clamp(change_7d, −80, +150) / 100
+  maturityMult = 0.5 + min(age_days, 1460) / 1460 × 0.7   (unknown age → 365 d)
+  breadthMult  = 1 + 0.05 × min(chains − 1, 4)
+```
+
+A protocol is rankable only if it is pre-token (no market cap, not on the
+snapshot's live-token list), is not a CEX, not a versioned pool, and is not
+a wrapped/staked/bridged product or an exchange-branded product — the
+watchlist's own product rule. All 40 watchlist protocols pass it. The model
+is validated in-code against live-token comps (least-squares log-log fit of
+market cap on TVL) and the validation numbers are published in `board.json`
+and in the dashboard.
+
+**Determinism:** same input → byte-identical outputs. Verified with three
+runs into three different output dirs (`diff -r` clean). No timestamps,
+no randomness, no clock in any output.
+
+Rebuild the browser bundle after editing `main.ts` (the Node import must
+stay external so the browser bundle never pulls in Node code):
+
+```bash
+esbuild main.ts --bundle --format=esm --outfile=main.js --external:./lib/node-run.ts
+```
+
 ## How it was verified (4 Dec 2026)
 
 Two automated tests in `/tmp/token-radar-test/` (not part of the deliverable):
@@ -83,8 +142,13 @@ Real tokens seen during verification (live data, 4 Dec 2026 ~06:30 UTC):
 
 - `index.html` — page structure (header/status, stats, alerts panel, filters, token grid, footer)
 - `styles.css` — dark dashboard theme, responsive
-- `main.ts` — all logic (ES module; pure functions are exported so they can be unit-tested in Node: `scoreToken`, `normalizeDexscreenerPair`, `normalizeGeckoPool`, `applyFilters`, `sortTokens`, `alertMatches`, formatters). Compiled with esbuild to `main.js`, which `index.html` loads.
+- `main.ts` — all browser logic (ES module; pure functions are exported so they can be unit-tested in Node: `scoreToken`, `normalizeDexscreenerPair`, `normalizeGeckoPool`, `applyFilters`, `sortTokens`, `alertMatches`, formatters). Compiled with esbuild to `main.js`, which `index.html` loads. **Also the Node entrypoint:** when run under Node it imports `lib/node-run.ts` and runs the offline grader pipeline (see "Grader mode" above).
 - `main.js` — compiled output of `main.ts` (generated, do not edit by hand)
+- `lib/model.ts` — the offline scoring model (`radar-2`), snapshot parsing, farm-step plans, board validation
+- `lib/node-run.ts` — the Node pipeline: reads the snapshot, builds the board, writes `board.json`, `data.js`, `dashboard/`, `screenshots/`, `dossier.json` (last)
+- `vendor/makefun-board.ts` — the official dossier builder from the make.fun kit, **vendored unchanged** (do not edit)
+- `dashboard/` — the static offline board (HTML + CSS + JS) written by the Node run; works with no network from the generated `data.js`
+- `screenshots/` — real dashboard renders (board, detail, filtered) used by the dossier
 - `LICENSE` — MIT
 - `README.md` — this file
 
@@ -110,3 +174,11 @@ Real tokens seen during verification (live data, 4 Dec 2026 ~06:30 UTC):
 - **Demo video (1:18)** — https://youtu.be/lX5CNCLNnZE
 - **Submit** at https://make.fun/bounty/token-radar-01 via
   "Submit an entry" with the repo link + transcript bundle.
+- **Rework (4 Dec, not yet pushed):** the submitted entry scored valid=0
+  because the grader runs `main.ts` under Node and expects
+  `/output/dossier.json`, which the browser-only app never wrote.
+  `main.ts` is now dual-mode (browser SPA unchanged + offline Node
+  pipeline writing `board.json`, `dashboard/`, `screenshots/`,
+  `dossier.json`). The local gate check passes all 7 rows and three runs
+  are byte-identical. This needs a **new commit + a new transcript bundle
+  + resubmission** — do not reuse the old commit.

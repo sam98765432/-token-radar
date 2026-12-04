@@ -1,9 +1,10 @@
-const REFRESH_MS = 45e3;
-const DEXSCREENER = "https://api.dexscreener.com";
-const GECKO = "https://api.geckoterminal.com/api/v2";
-const GOPLUS = "https://api.gopluslabs.io/api/v1";
-const GOPLUS_CHAIN = { ethereum: 1, base: 8453, bsc: 56 };
-const CHAIN_LABEL = { solana: "Solana", ethereum: "Ethereum", base: "Base", bsc: "BSC" };
+// main.ts
+var REFRESH_MS = 45e3;
+var DEXSCREENER = "https://api.dexscreener.com";
+var GECKO = "https://api.geckoterminal.com/api/v2";
+var GOPLUS = "https://api.gopluslabs.io/api/v1";
+var GOPLUS_CHAIN = { ethereum: 1, base: 8453, bsc: 56 };
+var CHAIN_LABEL = { solana: "Solana", ethereum: "Ethereum", base: "Base", bsc: "BSC" };
 function dexLabel(dexId) {
   const d = (dexId || "").toLowerCase();
   if (d.includes("pump")) return "Pump.fun";
@@ -357,16 +358,15 @@ async function enrichGoPlus(tokens) {
     }
   }
 }
-const isBrowser = typeof document !== "undefined";
-const registry = /* @__PURE__ */ new Map();
-let filters = { search: "", chain: "all", dex: "all", sort: "score", minLiq: 0, minVol: 0, minScore: 0 };
-let alertCriteria = { enabled: false, minScore: 70, minLiq: 1e4, minVol: 5e3, chain: "all" };
-let alertLog = [];
-let paused = false;
-let lastFetchOk = false;
-let lastCycleNew = 0;
-let audioCtx = null;
-let countdownLeft = REFRESH_MS / 1e3;
+var isBrowser = typeof document !== "undefined";
+var registry = /* @__PURE__ */ new Map();
+var filters = { search: "", chain: "all", dex: "all", sort: "score", minLiq: 0, minVol: 0, minScore: 0 };
+var alertCriteria = { enabled: false, minScore: 70, minLiq: 1e4, minVol: 5e3, chain: "all" };
+var paused = false;
+var lastFetchOk = false;
+var lastCycleNew = 0;
+var audioCtx = null;
+var countdownLeft = REFRESH_MS / 1e3;
 function $(id) {
   return document.getElementById(id);
 }
@@ -689,6 +689,10 @@ if (isBrowser) {
     }
     $("countdown").textContent = String(countdownLeft);
   }, 1e3);
+}
+var isNodeRuntime = typeof window === "undefined" && typeof process !== "undefined" && !!process.versions?.node;
+if (isNodeRuntime) {
+  void import("./lib/node-run.ts");
 }
 export {
   REFRESH_MS,
