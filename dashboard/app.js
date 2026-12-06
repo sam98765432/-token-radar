@@ -12,6 +12,9 @@
   var state = {
     q: '', category: 'all', tab: 'pre-token', vtab: 'all', sort: 'implied', dir: -1,
     selected: null, picked: {},
+    // Section nav (Live / Board / Detail / Overview). 'overview' is the top of the
+    // board page: header, stats, accounting and out-of-sample evidence.
+    section: 'overview', sectionBeforeDetail: null,
     econ: {
       deposit: DATA.economics.deposit, drop_share: DATA.economics.drop_share,
       hold_months: DATA.economics.hold_months, active_share: DATA.economics.active_share,
@@ -156,15 +159,27 @@
     ].map(stepText);
   }
 
+  // The hash carries both the board state (q, p, category, tab, vtab) and, as its
+  // first token, the section nav: #board, #detail or #overview. A plain word is a
+  // section; #p=<slug> opens that row's drawer and counts as the detail section.
   function readHash() {
     var hash = window.location.hash.replace(/^#/, '');
     if (!hash) return;
-    var params = new URLSearchParams(hash);
-    if (params.get('q')) state.q = params.get('q');
-    if (params.get('p')) state.selected = params.get('p');
-    if (params.get('category')) state.category = params.get('category');
-    if (params.get('tab')) state.tab = params.get('tab');
-    if (params.get('vtab')) state.vtab = params.get('vtab');
+    var parts = hash.split('&');
+    var first = parts[0].split('=')[0];
+    var rest = parts;
+    if (first === 'board' || first === 'detail' || first === 'overview') {
+      state.section = first;
+      rest = parts.slice(1);
+    }
+    if (rest.length) {
+      var params = new URLSearchParams(rest.join('&'));
+      if (params.get('q')) state.q = params.get('q');
+      if (params.get('p')) { state.selected = params.get('p'); state.section = 'detail'; }
+      if (params.get('category')) state.category = params.get('category');
+      if (params.get('tab')) state.tab = params.get('tab');
+      if (params.get('vtab')) state.vtab = params.get('vtab');
+    }
   }
   function writeHash() {
     var params = new URLSearchParams();
@@ -173,9 +188,62 @@
     if (state.tab !== 'pre-token') params.set('tab', state.tab);
     if (state.vtab !== 'all') params.set('vtab', state.vtab);
     if (state.selected) params.set('p', state.selected);
-    var next = params.toString();
+    var parts = [];
+    if (state.section && state.section !== 'overview') parts.push(state.section);
+    var qs = params.toString();
+    if (qs) parts.push(qs);
+    var next = parts.join('&');
     if (next) window.history.replaceState(null, '', '#' + next);
     else window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+
+  // Section nav: highlight the menu item for the section being shown.
+  function setNavActive() {
+    var links = document.querySelectorAll('.site-nav a[data-section]');
+    links.forEach(function (a) {
+      var on = a.getAttribute('data-section') === state.section;
+      if (on) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); }
+      else { a.classList.remove('active'); a.removeAttribute('aria-current'); }
+    });
+  }
+
+  // Move the page to the section the nav (or the URL hash) names. Board closes the
+  // drawer and scrolls to the table; Detail opens the rank-1 drawer (Steakhouse
+  // Financial); Overview closes the drawer and scrolls to the top of the page.
+  function applySection() {
+    if (state.section === 'board') {
+      state.selected = null;
+      drawer.setAttribute('hidden', '');
+      var t = document.getElementById('board-table');
+      if (t) t.scrollIntoView();
+      else window.scrollTo(0, 0);
+    } else if (state.section === 'detail') {
+      if (!state.selected) {
+        var rank1 = DATA.rows.filter(function (r) { return r.rank === 1; })[0] || DATA.rows[0];
+        if (rank1) openDetail(rank1.slug);
+      }
+    } else {
+      state.selected = null;
+      drawer.setAttribute('hidden', '');
+      window.scrollTo(0, 0);
+    }
+    setNavActive();
+  }
+
+  function goSection(section) {
+    if (section === 'live') return; // plain link: the browser navigates to the live page.
+    state.section = section;
+    if (section === 'board' || section === 'overview') state.selected = null;
+    var target = '#' + section;
+    if (window.location.hash === target) { render(); applySection(); }
+    else window.location.hash = target; // hashchange runs handleHash below.
+  }
+
+  function handleHash() {
+    readHash();
+    if (state.section === 'board' || state.section === 'overview') state.selected = null;
+    render();
+    applySection();
   }
 
   // The verdicts at the current economics, recomputed live from the rows' own figures.
@@ -439,7 +507,7 @@
   function boardTable(vd) {
     var list = sortedRows(filteredRows(vd));
     if (list.length === 0) {
-      return el('div', { class: 'panel' }, el('div', { class: 'empty' },
+      return el('div', { class: 'panel', id: 'board-table' }, el('div', { class: 'empty' },
         el('h2', { text: 'No protocol matches that filter' }),
         el('p', { text: 'Clear the search or pick another tab to see the board again.' }),
         el('button', { class: 'button primary', type: 'button', text: 'Clear filters', onclick: function () { state.q = ''; state.category = 'all'; state.vtab = 'all'; writeHash(); render(); } })
@@ -483,7 +551,7 @@
       );
       tbody.appendChild(tr);
     });
-    return el('div', { class: 'panel' },
+    return el('div', { class: 'panel', id: 'board-table' },
       el('div', { class: 'table-wrap' },
         el('table', null,
           el('caption', { class: 'sub', text: 'Pre-token protocols, strongest implied value first. Tick a row to add it to the portfolio simulator; select a row for its model, verdict and farm plan.' }),
@@ -660,14 +728,20 @@
 
   function closeDetail() {
     state.selected = null;
+    state.section = state.sectionBeforeDetail || 'overview';
+    state.sectionBeforeDetail = null;
     drawer.setAttribute('hidden', '');
+    setNavActive();
     writeHash();
   }
 
   function openDetail(slug) {
     var row = DATA.rows.filter(function (r) { return r.slug === slug; })[0];
     if (!row) return;
+    if (drawer.hasAttribute('hidden')) state.sectionBeforeDetail = state.section;
     state.selected = slug;
+    state.section = 'detail';
+    setNavActive();
     writeHash();
     drawer.textContent = '';
     var steps = farmSteps(row);
@@ -790,8 +864,21 @@
     else drawer.setAttribute('hidden', '');
   }
 
-  readHash();
-  render();
+  // Section nav wiring: the Live link navigates normally; Board / Detail / Overview
+  // are handled in-page so a click while already on the board still moves the view.
+  document.querySelectorAll('.site-nav a[data-section]').forEach(function (a) {
+    var section = a.getAttribute('data-section');
+    if (section === 'live') return;
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      goSection(section);
+    });
+  });
+  window.addEventListener('hashchange', handleHash);
+  // Re-apply the section after load: the browser's own fragment jump targets
+  // main#board, which would undo the scroll to the table on #board.
+  window.addEventListener('load', function () { applySection(); });
+  handleHash();
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !drawer.hasAttribute('hidden')) closeDetail();
   });
